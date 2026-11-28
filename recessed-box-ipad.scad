@@ -1,30 +1,31 @@
-gang_box_width = 95.5;
-gang_box_height = 59.5;
+$fn=100;
+gang_box_width = 74;
+gang_box_height = 119;
+gang_box_depth = 6;
 
 difference() {
     union() {
-        import("/Users/evansutherland/Downloads/Recessed+Wall+Box/Recessed Wall Box.stl");
-
-        translate([20, 0, 88.5])
-        difference() {
-            cube([160, 120, 3], true);
-            
-            cube([150, 80, 5], true);
-        }
+        translate([0, -25.4, 0])
+        import("/Users/evansutherland/Downloads/iPad Mini 6 Magnetic Wall Mount Block 2 v4.stl");
+        
+        translate([0, 0, -3.5])
+        cube([gang_box_height, 40, gang_box_depth+1], true);
     }
 
-    translate([20, -40, 40])
-    cube([gang_box_width, 8, gang_box_height], true);
+    translate([0, 0, -3.5])
+    cube([gang_box_height/2, 40, gang_box_depth+1], true);
+
+    translate([0, 0, -4])
+    cube([gang_box_height, gang_box_width, gang_box_depth], true);
+
+    screw_holes();
+}
+
+module screw_holes() {
+    gap=84;
     
-    translate([20, 0, 88.5])
-    union() {
-        box_offset = 40;
-        standard_distance = 83;
-
-        translate([0, box_offset, -5])
-        cylinder(h=10, d=3, $fn=100);
-
-        translate([0, box_offset-standard_distance, -5])
-        cylinder(h=10, d=3, $fn=100);
-    }
+    translate([-gap/2, 0, 0])
+    cylinder(h=100, d=3, center=true);
+    translate([gap/2, 0, 0])
+    cylinder(h=100, d=3, center=true);
 }

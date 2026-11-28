@@ -201,7 +201,7 @@ module dotted_circle(radius=35, dot_size=1, num_dots=60) {
 // ===== CIRCULAR TEXT =====
 module circular_text() {
     // Text that curves around the edge
-    text_string = "KING 2025 ";  // Space at end for separation
+    text_string = "KING 2026 ";  // Space at end for separation
     radius = 31.5;    // Distance from center (scaled for 75mm disc)
     text_size = 3;
 
