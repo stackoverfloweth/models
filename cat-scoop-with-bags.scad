@@ -12,7 +12,6 @@ bag_z_extra = 5;
 // The bag's body face. Local +X is world +Y, and local Y is world Z.
 bag_y_shift = 61.25;
 bag_z_shift = bag_height / 2 + bag_skin;
-hole_diameter = 30;
 parts_scale = 1.25;
 
 // The roll pin is no longer the bag retainer. part="pin" still builds it.
@@ -30,14 +29,15 @@ groove_pos   = 4.0;   // distance from pin end to groove center
 //
 // The dowel is straight and sits where the thumb screw used to be. The
 // screw is on the basket side of that hole. The bag box extends back so
-// the tower stays on the lid. An M4 bolt through the tower keeps the
-// dowel in the box. Loosen the thumb screw and the head lifts off the
-// top. The knob is on the +X lug. The nut pocket opens on the -X lug
-// and holds an M5x0.8 nut.
+// the tower stays on the lid. An M4 screw up through the lid, from inside
+// the roll cavity, threads into a nut in the end of the dowel. The floor
+// stays closed. Loosen the thumb screw and the head lifts off the top.
+// The knob is on the +X lug. The nut pocket opens on the -X lug and
+// holds an M5x0.8 nut.
 //
 // part="ring" is the earlier separate clamp, kept so that STL can be rebuilt.
 // part: preview, plate, body, unit, ring, dowel, cut, filter, pin, door
-part = "preview";
+part = "body";
 
 dowel_d         = 19.05; // 3/4 in. 15.875 = 5/8 in, 25.4 = 1 in
 dowel_clearance = 0.50;  // bore over dowel_d, so wood or the print slides
@@ -45,19 +45,24 @@ dowel_print_d   = dowel_d - 0.25;
 dowel_hole_d    = dowel_d + dowel_clearance;
 boss_wall       = 5.5;
 boss_od         = dowel_hole_d + 2 * boss_wall;
-dowel_pin_d     = 4.5;   // M4 clearance in the bag tower
-dowel_lock_d    = 5.5;   // wider hole in the dowel, so the slip fit still passes the bolt
-// ISO 4032 M4 nut: 7mm across flats, 3.2mm thick. The pocket is shallow
-// so a few millimetres of tower wall stay between the nut and the bore.
+dowel_pin_d     = 4.5;   // M4 clearance up through the lid
+// ISO 4032 M4 nut: 7mm across flats, 3.2mm thick. It presses into the
+// seated end of the dowel. The socket-head counterbore is flush with
+// the cavity ceiling.
 m4_nut_af       = 7.0 + 0.40;
-m4_pocket       = 2.4;
+m4_nut_sink     = 3.6;
+m4_head_d       = 7.6;
+m4_head_h       = 4.2;
 
-// Bag outer sits on z=0 with the lid at z=42. The roll cavity opens out
-// the back. A sliding door on that opening keeps the spare bags in, and
-// a slit in the floor feeds the bag nearest the opening out the bottom.
-// The tower bites the lid. The seat height is set with the lid, below.
-socket_h      = 36;
-socket_depth  = 30;
+// The roll cavity opens out the back. A sliding door keeps the spare bags
+// in. The body end continues through the joint wall into the basket. Two
+// posts leave the center lane open for the bag line and still stop the
+// roll. The tower bites the lid. The seat height is set with the lid, below.
+// The dowel is locked from underneath, so the tower is only a socket.
+// 12 mm of bore is the short end that still keeps it from cocking.
+// 6 mm of floor stays under the bore.
+socket_h      = 18;
+socket_depth  = 12;
 
 // Section of the scaled filter the ring is cut from. Unscaled z=-67 is the
 // closed tube just above the flange: outer 143.25 x 103.98, front at y=51.99.
@@ -163,7 +168,7 @@ cavity_back_gap = 2.5;
 
 // A fat T on the top and bottom of the door. Shoulders on the box trap
 // the head, so the door slides sideways and stays on when turned over.
-// The bag box corners are square. The door ends stay rounded.
+// The bag box edges are square. The door side faces are square.
 face_t       = 2.2;  // face proud of the shell, same solid as the opening
 // The opening face stops at the back of the handle boss. The tower
 // fillet sits just inside that, so the dowel socket stays on the lid.
@@ -178,10 +183,17 @@ head_t       = 4.8;  // fat crossbar
 head_x       = 2.4;
 track_bite   = 4.0;  // shoulders bite into the face so they fuse
 door_w       = bag_width + 2 * bag_skin; // full width of the square opening
-door_end     = 2;    // round on the vertical edges of the door
-slit_gap     = 8;    // bag feeds out through this
-slit_inset   = 5;
-feed_w       = 24;   // centered channel from the opening into the slit
+// Mouth from the roll tunnel into the basket. Same cross-section as the
+// tunnel, including the headroom. Two posts leave the center lane open
+// for the bag line. The roll stays the full bag width as its diameter
+// shrinks, so it cannot pass the lane or the side gaps. pass_into
+// reaches past the inner basket wall. pass_lap clears the boolean
+// against the cap.
+pass_r    = 2;
+pass_into = 8;
+pass_lap  = 0.25;
+pass_bar  = 5;
+pass_lane = 36;
 
 function bag_x0() = -(bag_height / 2 + bag_skin + box_back);
 function opening_face_x() = bag_x0() - face_t;
@@ -200,11 +212,12 @@ function head_outer_y() = -(bag_height / 2) - door_clear - 1.1 - head_t;
 // so the track sits even with the shell.
 function track_outer_y() = head_outer_y() - door_clear - 0.8;
 track_proud = -(bag_height / 2 + bag_skin) - track_outer_y();
-bag_top_z = bag_height + 2 * bag_skin + bag_z_extra + track_proud;
+// Lift so the flat underside lands on z=0, the same plane as the basket.
+bag_z_lift = track_proud;
+bag_top_z = bag_height + 2 * bag_skin + bag_z_extra + track_proud + bag_z_lift;
 socket_z0     = bag_top_z - 1.4;
 socket_top    = socket_z0 + socket_h;
 dowel_z0      = socket_top - socket_depth;
-socket_pin_z  = socket_top - 9;
 // Door bows out around the roll. Flat across the crown would sit this
 // far out for the whole height.
 door_roll_gap = 0.8;
@@ -225,22 +238,25 @@ dowel_length    = dowel_straight + dowel_print_d / 2;
 echo(str("Dowel print height ", dowel_length, " mm, straight, y ", handle_y,
   ", screw y ", unit_y_bolt,
   ", tip ", dowel_past + dowel_print_d / 2, " mm past the clamp"));
-echo(str("Bag box top z ", bag_top_z, " mm, extends back ", box_back,
+echo(str("Bag box underside z ", track_outer_y() + bag_z_shift + bag_z_lift,
+  ", top z ", bag_top_z, " mm, extends back ", box_back,
   " mm. Roll centers span ", 22 + box_back,
   " mm. Opening y ", opening_face_x() - bag_y_shift,
   ", handle back y ", handle_y - head_boss_od / 2));
 echo(str("Bag door ", door_w, " mm wide, arc crown x ", door_crown_x(),
   ", roll gap ", door_roll_gap, " mm. Mouth is ", bag_height + bag_z_extra,
-  " mm tall. Clearance ", door_clear, " mm. Floor slit ", slit_gap,
-  " mm, ", slit_inset, " mm in from the opening. A ", feed_w,
-  " mm channel brings that slit through the front of the bottom T. -Z side continues through the track, arrow points +Z"));
+  " mm tall. Clearance ", door_clear,
+  " mm. Center lane ", pass_lane, " x ", bag_height + bag_z_extra,
+  " mm, two posts ", pass_bar, " mm, side gaps ",
+  (bag_width - pass_lane - 2 * pass_bar) / 2,
+  " mm. -Z side continues through the track, arrow points +Z"));
 echo(str("Clamp bore ", dowel_clamp_d, " mm. Radial room on the dowel when the body is snug: ",
   (dowel_clamp_d - dowel_d) / 2 - filter_loose,
   " mm, and when the lugs meet: ", dowel_clamp_left, " mm"));
 echo(str("Filter fit ", filter_fit, "  adds ", filter_loose, " mm on the wide axis"));
 echo(str("Clamp gap ", unit_gap, " mm closes ", unit_gap / (2 * PI), " mm of radius"));
-echo(str("Bag lock M4, ", socket_pin_z - dowel_z0,
-  " mm from the seated end, nut pocket ", m4_nut_af, " mm across flats"));
+echo(str("Bag lock M4 up through the lid, head ", m4_head_d,
+  " mm, nut ", m4_nut_af, " mm across flats in the dowel end"));
 echo(str("Nut pocket ", unit_nut_af, " mm across flats, ", unit_nut_h, " mm deep"));
 echo(str("Thread from head seat to outer nut face ", unit_thread, " mm"));
 
@@ -347,54 +363,24 @@ module filter() {
 
 // Same placement for the box and the door, so the preview cannot drift.
 module bag_place() {
-  translate([0, -bag_y_shift, bag_z_shift])
+  translate([0, -bag_y_shift, bag_z_shift + bag_z_lift])
   rotate([0, 90, 0])
   rotate([0, 0, 90])
     children();
 }
 
-// Basket, drawn here. Open tube, floor at the bottom, rim at body_top_z.
-// Square in plan: a rounded rectangle, easing out toward the rim.
-// The back is flat across the bag joint so the box welds on a square face.
-// The wall swells into the socket outline in the same fine slices as the
-// collar fairing, then the lip is that outline, straight, so the head still seats.
+// Basket. One cross-section from the floor to the rim: the outline the
+// filter head seats on. No shoulder and no flare.
 body_wall  = 3.2;
 body_floor = 3;
-body_back_y = bag_z_shift - bag_y_shift - 0.5;
-// Flat back runs 1mm past the bag lid so the taller top still welds on.
-body_flat_z = bag_top_z + 1;
 // V inside the front of the opening, just under the rim. The point sits
 // about a third of the way across, the same reach as the old basket.
 wedge_tip_y = 18;
 wedge_tip_z = body_top_z - 16;
 wedge_bot_z = body_top_z - 41;
 wedge_top_z = body_top_z - 3;
-// The round section is reached here, then thin slices swell into the lip.
-// Same pitch as the collar fairing. The lip stays the socket outline above.
-flare_z0 = 118;
-flare_z1 = 158;
-flare_steps = 140;
 
-echo(str("Body shell ", body_top_z, " mm tall, flat back at y ", body_back_y));
 echo(str("Opening wedge tip y ", wedge_tip_y, ", z ", wedge_tip_z));
-
-module body_round(hx, hy, r) {
-  offset(r = r)
-    square([hx * 2 - r * 2, hy * 2 - r * 2], center = true);
-}
-
-// Rounded rectangle with the back cut flat. The two creases are rounded
-// so the flat face meets the sides cleanly. The flat stays at body_back_y.
-module body_flat(hx, hy, r) {
-  rad = 2;
-  offset(r = rad)
-    offset(delta = -rad)
-      intersection() {
-        body_round(hx, hy, r);
-        translate([-200, body_back_y])
-          square([400, 200]);
-      }
-}
 
 // Outline the filter socket closes on, sampled all the way around so the
 // band stays round and the collar can seat evenly.
@@ -521,122 +507,71 @@ function clamp_pts() = [
     [ 66.71,  -3.50]
 ];
 
+// The samples above are one every 3 degrees, so each corner is a run of
+// 4 mm flats. A curve through those points fills the flats. The samples
+// stay put, and the curve sits at most about 0.11 mm outside a flat.
+clamp_steps = 6;
+
+function vadd(a, b) = [a[0] + b[0], a[1] + b[1]];
+function vsub(a, b) = [a[0] - b[0], a[1] - b[1]];
+function vmul(a, s) = [a[0] * s, a[1] * s];
+function wrap(i, n) = let(m = i % n) (m < 0 ? m + n : m);
+
+clamp_raw = clamp_pts();
+function clamp_at(i) = clamp_raw[wrap(i, len(clamp_raw))];
+
+function cr(p0, p1, p2, p3, t) =
+  let(
+    t2 = t * t,
+    t3 = t2 * t,
+    a = vmul(p1, 2),
+    b = vmul(vsub(p2, p0), t),
+    c = vmul(vadd(vadd(vmul(p0, 2), vmul(p1, -5)), vadd(vmul(p2, 4), vmul(p3, -1))), t2),
+    d = vmul(vadd(vadd(vmul(p0, -1), vmul(p1, 3)), vadd(vmul(p2, -3), p3)), t3)
+  )
+  vmul(vadd(vadd(a, b), vadd(c, d)), 0.5);
+
+function clamp_smooth() =
+  let(n = len(clamp_raw), k = clamp_steps)
+  [for (i = [0 : n * k - 1])
+    let(seg = floor(i / k), t = (i % k) / k)
+    cr(clamp_at(seg - 1), clamp_at(seg), clamp_at(seg + 1), clamp_at(seg + 2), t)];
+
 module body_clamp() {
-  polygon(clamp_pts());
+  polygon(clamp_smooth());
 }
 
-// Rounded rectangle the lip eases away from: 65 by 45.4, corner 20.
-// Same angles as clamp_pts, one sample every 3 degrees.
-function mid_reach(ang) =
-  let(
-    hx = 65,
-    hy = 45.4,
-    rad = 20,
-    ix = hx - rad,
-    iy = hy - rad,
-    dx = cos(ang),
-    dy = sin(ang),
-    ax = abs(dx),
-    ay = abs(dy),
-    tv = ax > 1e-8 ? hx / ax : 1e9,
-    th = ay > 1e-8 ? hy / ay : 1e9
-  )
-  (tv * ay <= iy + 1e-6 && tv <= th) ? tv
-  : (th * ax <= ix + 1e-6) ? th
-  : let(
-      b = ax * ix + ay * iy,
-      c = ix * ix + iy * iy - rad * rad
-    )
-    b + sqrt(max(0, b * b - c));
+// Closest point on the back, across the bag joint. The joint bites here.
+function clamp_back_y() =
+  max([for (p = clamp_smooth())
+    if (p[1] < -20 && abs(p[0]) <= bag_width / 2 + bag_skin) p[1]]);
 
-// Zero slope at both ends, so the curve meets the tube and the lip.
-function lip_ease(t) =
-  let(u = t < 0 ? 0 : (t > 1 ? 1 : t))
-  u * u * u * (u * (u * 6 - 15) + 10);
+// Furthest-back point across the posts, so the post tips stay in the wall.
+function clamp_post_outer_y() =
+  min([for (p = clamp_smooth())
+    if (p[1] < -20
+        && abs(p[0]) >= pass_lane / 2
+        && abs(p[0]) <= pass_lane / 2 + pass_bar + 1)
+      p[1]]);
 
-function lip_pt(i, s) =
-  let(
-    ang = i * 3,
-    reach = mid_reach(ang),
-    b = clamp_pts()[i],
-    dx = cos(ang),
-    dy = sin(ang)
-  )
-  [
-    (1 - s) * reach * dx + s * b[0],
-    (1 - s) * reach * dy + s * b[1]
-  ];
+body_back_y = clamp_back_y();
 
-function lip_pts(s) = [for (i = [0 : 119]) lip_pt(i, s)];
-
-module body_lip(s) {
-  polygon(lip_pts(s));
-}
-
-module body_bottom() { body_flat(61.2, 41.5, 16); }
-module body_bag()    { body_flat(63.2, 43.6, 18); }
-module body_mid()    { body_lip(0); }
+echo(str("Body shell ", body_top_z, " mm tall, one section, back y ", body_back_y));
 
 module body_inset() {
   offset(delta = -body_wall)
     children();
 }
 
-module body_span(z0, z1) {
-  hull() {
-    translate([0, 0, z0])
-      linear_extrude(height = 0.4, convexity = 4)
-        children(0);
-    translate([0, 0, z1])
-      linear_extrude(height = 0.4, convexity = 4)
-        children(1);
-  }
-}
-
-module lip_slice(s, inner) {
-  if (inner)
-    body_inset() body_lip(s);
-  else
-    body_lip(s);
-}
-
-// Stacked rings, each a hair taller than the pitch so they fuse.
-// Same idea as the collar fairing: a quick run of waves, not long slopes.
-module body_flare(inner = false) {
-  span = flare_z1 - flare_z0;
-  pitch = span / flare_steps;
-  for (i = [0 : flare_steps])
-    translate([0, 0, flare_z0 + pitch * i])
-      linear_extrude(i == flare_steps ? 0.5 : pitch + 0.3, convexity = 6)
-        lip_slice(lip_ease(i / flare_steps), inner);
-}
-
 module body_outer() {
-  union() {
-    body_span(0, body_flat_z) { body_bottom(); body_bag(); }
-    body_span(body_flat_z, flare_z0) { body_bag(); body_mid(); }
-    body_flare(false);
-    translate([0, 0, flare_z1])
-      linear_extrude(height = body_top_z - flare_z1, convexity = 6)
-        body_clamp();
-  }
+  linear_extrude(height = body_top_z, convexity = 6)
+    body_clamp();
 }
 
 module body_void() {
-  union() {
-    body_span(body_floor, body_flat_z) {
-      body_inset() body_bottom();
-      body_inset() body_bag();
-    }
-    body_span(body_flat_z, flare_z0) {
-      body_inset() body_bag();
-      body_inset() body_mid();
-    }
-    body_flare(true);
-    translate([0, 0, flare_z1])
-      linear_extrude(height = body_top_z - flare_z1 + 1, convexity = 6)
-        body_inset() body_clamp();
-  }
+  translate([0, 0, body_floor])
+    linear_extrude(height = body_top_z - body_floor + 1, convexity = 6)
+      body_inset() body_clamp();
 }
 
 // The prism is wider than the basket. The outer solid trims it, so the
@@ -664,33 +599,76 @@ module body_shell() {
   }
 }
 
+// Center of the rounded cap at the body end of the roll tunnel.
+function bag_rear_x() = body_back_y + bag_y_shift - cavity_back_gap - bag_height / 2;
+
+// Tunnel cross-section, carried through the joint wall into the basket.
+// Local axes match bag(): X toward the body, Y up, Z across the width.
+module bag_passage() {
+  y0 = -bag_height / 2 - pass_lap;
+  y1 = bag_height / 2 + bag_z_extra + pass_lap;
+  x0 = bag_rear_x() - 0.6;
+  x1 = body_back_y + bag_y_shift + body_wall + pass_into;
+  w = bag_width + 2 * pass_lap;
+  h = y1 - y0;
+  translate([x0, (y0 + y1) / 2, 0])
+    rotate([0, 90, 0])
+      linear_extrude(x1 - x0, convexity = 4)
+        offset(r = pass_r)
+          offset(delta = -pass_r)
+            square([w, h], center = true);
+}
+
+// Two posts across the mouth, with the center lane left open. The roll
+// is bag_width long even when the diameter is small, so it bridges the
+// posts. Each post bites the floor, the lid, and the cap so it welds
+// on, and stops on the inside face of the basket wall.
+module pass_stop() {
+  x0 = bag_rear_x() + bag_height / 2 - 0.6;
+  x1 = clamp_post_outer_y() + bag_y_shift + body_wall;
+  y0 = -bag_height / 2 - 2;
+  y1 = bag_height / 2 + bag_z_extra + 2;
+  zc = pass_lane / 2 + pass_bar / 2;
+  for (z = [-zc, zc])
+    translate([x0, y0, z - pass_bar / 2])
+      cube([x1 - x0, y1 - y0, pass_bar]);
+}
+
 module body() {
-  difference() {
-    union() {
-      body_shell();
+  union() {
+    difference() {
+      union() {
+        body_shell();
+        bag_place()
+          color("red")
+            bag();
+
+        bag_socket();
+      }
+
+      // Side slots that hold the next bag. A taper through both walls,
+      // narrower at the rim and stopping higher on the side.
+      slot_z0 = body_top_z - 18;
+      slot_z1 = body_top_z + 3;
+      half_bot = 1;
+      half_top = 3;
+      rotate([0, -90, 0])
+        linear_extrude(500, center = true)
+          polygon([
+            [slot_z0, -half_bot],
+            [slot_z0,  half_bot],
+            [slot_z1,  half_top],
+            [slot_z1, -half_top]
+          ]);
+
+      // Roll tunnel continues through the back wall. The floor stays solid.
       bag_place()
-        color("red")
-          bag();
-
-      bag_socket();
+        bag_passage();
+      // M4 up through the lid. The head opens on the cavity ceiling.
+      dowel_lock_cut();
     }
-
-    // Side slots that hold the next bag. A taper through both walls,
-    // narrower at the rim and stopping higher on the side.
-    slot_z0 = body_top_z - 18;
-    slot_z1 = body_top_z + 3;
-    half_bot = 1;
-    half_top = 3;
-    rotate([0, -90, 0])
-      linear_extrude(500, center = true)
-        polygon([
-          [slot_z0, -half_bot],
-          [slot_z0,  half_bot],
-          [slot_z1,  half_top],
-          [slot_z1, -half_top]
-        ]);
-
-    cylinder(h=10, d=hole_diameter);
+    bag_place()
+      pass_stop();
   }
 }
 
@@ -698,11 +676,12 @@ module bag() {
   // Local X is the back (−) / front (+) depth. Local Y is up. Local Z
   // is the box width. The bottom, the lid, and the front stay put. The
   // back grows. The front face is square so it welds to the body.
-  // The opening end, including the proud face and the bottom edge, is
-  // square. Shoulders there trap the door's T heads.
+  // Every outer edge is square. Shoulders at the opening trap the
+  // door's T heads.
   // The lid stays flat so the tower has a seat.
   x0 = bag_x0();
-  x1 = bag_height / 2 + bag_skin;
+  // 0.5 mm into the back wall. The wall is the filter outline now.
+  x1 = body_back_y + bag_y_shift + 0.5;
   y0 = -(bag_height / 2 + bag_skin);
   y1 = bag_height / 2 + bag_skin + bag_z_extra;
   z0 = -(bag_width / 2 + bag_skin);
@@ -710,55 +689,75 @@ module bag() {
   joint = 14; // square depth at the body face
   h = y1 - y0;
   face_x = x0 - face_t;
-  // Just past the outer shoulder, so the notch opens the whole front of the T.
-  feed_x0 = stem_tip_x() - 0.2;
-  rear = body_back_y + bag_y_shift - cavity_back_gap - bag_height / 2;
+  rear = bag_rear_x();
+  yb = track_outer_y();
+  yt = y1 + track_proud;
 
-  // Opening end, proud face included. Square corners. The far end overlaps
-  // the joint block so the two fuse.
-  module opening_plan() {
-    translate([face_x, z0])
-      square([x1 - face_x - joint + 1, z1 - z0]);
+  // One square section for the whole length. The outer faces stay put,
+  // so the bottom stays a flat plane.
+  module bag_shell() {
+    translate([face_x, yb, z1])
+      rotate([0, 90, 0])
+        linear_extrude(x1 - face_x, convexity = 4)
+          square([z1 - z0, yt - yb]);
   }
 
-  // Full-width, full-height face that joins the body.
-  module joint_plan() {
-    translate([x1 - joint, z0])
-      square([joint, z1 - z0]);
+  // Ear on each side wall. It fills from the opening face out to the
+  // door, door_clear inside it, along the arc and the run back into the
+  // T. The flat side fuses into the opening edge. The door still slides
+  // off +Z, and the ear stays out of the T slot.
+  module bag_ears() {
+    face = opening_face_x();
+    cx = bag_x0() + 1;
+    ri = door_arc_ri();
+    ro = ri + plate_t;
+    amax = asin((bag_height / 2 - door_clear) / ro);
+    n = 36;
+    fuse = 0.6;
+    stx = stem_tip_x();
+    htx = head_tip_x();
+    hfx = head_face_x();
+    siy = stem_inner_y();
+    hiy = head_inner_y();
+    // The door's inner edge, closed across the opening face. The
+    // difference below pulls it back to door_clear.
+    module blank() {
+      polygon(concat(
+        [[face + fuse, hiy],
+         [hfx, hiy],
+         [htx, hiy],
+         [htx, siy],
+         [stx, siy]],
+        [for (i = [0:n])
+          let(a = -amax + 2 * amax * i / n)
+            [cx - ri * cos(a), ri * sin(a)]],
+        [[stx, -siy + bag_z_extra],
+         [htx, -siy + bag_z_extra],
+         [htx, -hiy + bag_z_extra],
+         [hfx, -hiy + bag_z_extra],
+         [face + fuse, -hiy + bag_z_extra]]
+      ));
+    }
+    module half() {
+      difference() {
+        blank();
+        offset(r = door_clear) door_profile_2d();
+      }
+    }
+    for (z = [z0, bag_width / 2])
+      translate([0, 0, z])
+        linear_extrude(bag_skin, convexity = 6)
+          half();
   }
 
-  // The channel is subtracted after the tracks, or the bottom T
-  // would fill the notch back in.
   difference() {
     union() {
       difference() {
-        union() {
-          // Profile is depth × width. Rotated so the extrusion stands up.
-          // z=0 of the extrusion is the lid. The bottom edge stays square.
-          translate([0, y1, 0])
-          rotate([90, 0, 0])
-          union() {
-            linear_extrude(h)
-              joint_plan();
-            linear_extrude(h)
-              opening_plan();
-          }
-          // Top and bottom skins brought out to the T ears. They overlap
-          // the shell so the track reads as one face with the box.
-          // Bottom ends on the body's back face so it does not lip under the basket.
-          translate([face_x, track_outer_y(), z0])
-            cube([
-              body_back_y + bag_y_shift - face_x,
-              y0 + 0.2 - track_outer_y(),
-              z1 - z0
-            ]);
-          translate([face_x, y1 - 0.2, z0])
-            cube([x1 - face_x, track_proud + 0.2, z1 - z0]);
-        }
-        // The cap stops just outside the body, so the rolls use the length
-        // and the joint wall stays solid. The upper cap is the same round
-        // lifted by the extra headroom, so the back wall reaches the ceiling.
-        // The floor stays on the lower round.
+        bag_shell();
+        // The cap stops just outside the body. bag_passage() opens the
+        // tunnel through that wall into the basket. The upper cap is the
+        // same round lifted by the extra headroom, so the back wall reaches
+        // the ceiling. The floor stays on the lower round.
         hull() {
           translate([rear, 0, 0])
             cylinder(h = bag_width, d = bag_height, center = true);
@@ -778,26 +777,13 @@ module bag() {
         // Mouth through the face. The track shoulders sit outside this cut.
         translate([face_x - 1, -bag_height / 2, -bag_width / 2])
           cube([face_t + bag_skin + 1, bag_height + bag_z_extra, bag_width]);
-        // Floor slit, full cavity width, just inside the opening.
-        // The bag nearest the door drops through it. Cut past the
-        // outer skin, which now sits out at the T.
-        translate([x0 + slit_inset, track_outer_y() - 1, -bag_width / 2])
-          cube([slit_gap, -14 - (track_outer_y() - 1), bag_width]);
       }
       // Shoulders in front of each T head. The head cannot pull off.
       opening_tracks();
       // One end only. The door still comes off the other end.
       door_stop();
+      bag_ears();
     }
-    // Centered channel from in front of the bottom T back into the slit.
-    // Narrow enough that the track remains on both sides. It starts past
-    // the outer shoulder, so the notch is open through the whole front T.
-    translate([feed_x0, head_outer_y() - door_clear - 2, -feed_w / 2])
-      cube([
-        (x0 + slit_inset + slit_gap) - feed_x0,
-        (-bag_height / 2 + 6) - (head_outer_y() - door_clear - 2),
-        feed_w
-      ]);
   }
 }
 
@@ -881,13 +867,10 @@ module door_arrow() {
         ]);
 }
 
-// Closed door, in bag-local coordinates. The plate is one arc around the
-// roll: the crown stands out where the cylinder is, and the top and bottom
-// tuck back into the T. The outer arc stays inside the mouth so it clears
-// the track. Upright edges stay rounded.
-module bag_door() {
-  half = door_w / 2;
-  r = door_end;
+// Door cross-section. The plate is one arc around the roll: the crown
+// stands out where the cylinder is, and the top and bottom tuck back
+// into the T. The outer arc stays inside the mouth so it clears the track.
+module door_profile_2d() {
   cx = bag_x0() + 1;
   ri = door_arc_ri();
   ro = ri + plate_t;
@@ -901,68 +884,53 @@ module bag_door() {
   siy = stem_inner_y();
   hoy = head_outer_y();
   hiy = head_inner_y();
+  polygon(concat(
+    [for (i = [0:n])
+      let(a = -amax + 2 * amax * i / n)
+        [cx - ri * cos(a), ri * sin(a)]],
+    // Top T. Inner bridge lands on the stem, then the head, then back
+    // out to the stem tip where the outer bridge leaves.
+    [
+      [stx, -siy + bag_z_extra],
+      [htx, -siy + bag_z_extra],
+      [htx, -hiy + bag_z_extra],
+      [hfx, -hiy + bag_z_extra],
+      [hfx, -hoy + bag_z_extra],
+      [htx, -hoy + bag_z_extra],
+      [htx, -soy + bag_z_extra],
+      [stx, -soy + bag_z_extra]
+    ],
+    [for (i = [0:n])
+      let(a = amax - 2 * amax * i / n)
+        [cx - ro * cos(a), ro * sin(a)]],
+    [
+      [stx, soy],
+      [htx, soy],
+      [htx, hoy],
+      [hfx, hoy],
+      [hfx, hiy],
+      [htx, hiy],
+      [htx, siy],
+      [stx, siy]
+    ]
+  ));
+}
 
-  module profile() {
-    polygon(concat(
-      [for (i = [0:n])
-        let(a = -amax + 2 * amax * i / n)
-          [cx - ri * cos(a), ri * sin(a)]],
-      // Top T. Inner bridge lands on the stem, then the head, then back
-      // out to the stem tip where the outer bridge leaves.
-      [
-        [stx, -siy + bag_z_extra],
-        [htx, -siy + bag_z_extra],
-        [htx, -hiy + bag_z_extra],
-        [hfx, -hiy + bag_z_extra],
-        [hfx, -hoy + bag_z_extra],
-        [htx, -hoy + bag_z_extra],
-        [htx, -soy + bag_z_extra],
-        [stx, -soy + bag_z_extra]
-      ],
-      [for (i = [0:n])
-        let(a = amax - 2 * amax * i / n)
-          [cx - ro * cos(a), ro * sin(a)]],
-      [
-        [stx, soy],
-        [htx, soy],
-        [htx, hoy],
-        [hfx, hoy],
-        [hfx, hiy],
-        [htx, hiy],
-        [htx, siy],
-        [stx, siy]
-      ]
-    ));
-  }
+// Closed door, in bag-local coordinates. The side faces are square.
+module bag_door() {
+  half = door_w / 2;
+  stx = stem_tip_x();
+  hfx = head_face_x();
+  hoy = head_outer_y();
+  hiy = head_inner_y();
 
-  // Quarter-circles on the upright edges. The flats run the full door,
-  // so the arc and the T are only rounded at the four corners.
-  y_lo = hoy - 1;
-  y_hi = -hoy + bag_z_extra + 1;
-  module ends() {
-    hull() {
-      translate([door_crown_x() + r, -half + r]) circle(r = r);
-      translate([hfx - r, -half + r]) circle(r = r);
-      translate([door_crown_x() + r,  half - r]) circle(r = r);
-      translate([hfx - r,  half - r]) circle(r = r);
-    }
-  }
-
+  // Side faces are square so they close against the bag box. The -Z T
+  // stays cut back for the stop.
   difference() {
-    intersection() {
-      translate([0, 0, -half])
-        linear_extrude(door_w, convexity = 6)
-          profile();
-      // 2D Y of ends() is the door's Z. Extrude through both T's, then stand it up.
-      // The top T is higher than the bottom one by the headroom.
-      translate([0, (y_lo + y_hi) / 2, 0])
-        rotate([90, 0, 0])
-          linear_extrude(y_hi - y_lo, center = true, convexity = 4)
-            ends();
-    }
+    translate([0, 0, -half])
+      linear_extrude(door_w, convexity = 6)
+        door_profile_2d();
     door_arrow();
-    // The stop wall fills the track on -Z (world -X). Cut the T back by
-    // the wall thickness so the plate can sit flush with both sides.
     translate([stx - 0.2, hoy - 0.2, -half - 1])
       cube([hfx - stx + 0.4, head_t + 0.4, bag_skin + 1]);
     translate([stx - 0.2, -hiy + bag_z_extra - 0.2, -half - 1])
@@ -1256,8 +1224,19 @@ module handle_ring() {
   }
 }
 
-// Tower on the bag. The bore stops above the roll cavity. An M4 bolt
-// through the upper hole locks the dowel, so the basket stays on the body.
+// M4 from the roll cavity up into the seated end of the dowel. The head
+// counterbore is flush with the ceiling. The shaft stops in the bore.
+// The box floor is not cut.
+module dowel_lock_cut() {
+  ceiling = bag_height / 2 + bag_z_extra + bag_z_shift + bag_z_lift;
+  translate([0, handle_y, ceiling - 0.2])
+    cylinder(d = m4_head_d, h = m4_head_h + 0.2);
+  translate([0, handle_y, ceiling + m4_head_h - 0.2])
+    cylinder(d = dowel_pin_d, h = dowel_z0 + 1 - (ceiling + m4_head_h - 0.2));
+}
+
+// Tower on the bag. The bore stops above the roll cavity. The dowel is
+// locked by the screw coming up through the lid, not by a side bolt.
 module bag_socket() {
   lip = 2;
   foot = tower_foot;
@@ -1288,33 +1267,13 @@ module bag_socket() {
               translate([foot + sink, foot + sink])
                 circle(r = foot);
             }
-      // Flat seat for the bolt head, on the -X side.
-      translate([-boss_od / 2 - 1.2, handle_y, socket_pin_z])
-        rotate([0, 90, 0])
-          cylinder(d = 12, h = 1.4);
     }
 
     translate([0, handle_y, dowel_z0])
       cylinder(d = dowel_hole_d, h = socket_depth + 2);
     translate([0, handle_y, socket_top - 1.5])
       cylinder(d1 = dowel_hole_d, d2 = dowel_hole_d + 3, h = 1.6);
-
-    translate([0, handle_y, socket_pin_z])
-      rotate([0, 90, 0])
-        cylinder(d = dowel_pin_d, h = boss_od + 12, center = true);
-
-    // Nut pocket opens on +X. Flat of the hex faces down.
-    translate([boss_od / 2 - m4_pocket, handle_y, socket_pin_z])
-      rotate([0, 90, 0])
-        rotate([0, 0, 30])
-          cylinder(d = m4_nut_af / cos(30), h = m4_pocket + 0.4, $fn = 6);
   }
-}
-
-module dowel_cross_hole(z) {
-  translate([0, 0, z])
-  rotate([0, 90, 0])
-    cylinder(d = dowel_lock_d, h = dowel_print_d + 6, center = true);
 }
 
 module handle_dowel() {
@@ -1330,8 +1289,11 @@ module handle_dowel() {
       translate([dowel_print_d / 2, 0])
         circle(r = 1.1);
 
-    // Lines up with the bag tower. An M4 bolt here keeps the dowel in the box.
-    dowel_cross_hole(socket_pin_z - dowel_z0);
+    // Nut in the seated end. The lid screw threads in from below.
+    translate([0, 0, -0.2])
+      cylinder(d = m4_nut_af / cos(30), h = m4_nut_sink + 0.2, $fn = 6);
+    translate([0, 0, m4_nut_sink - 0.1])
+      cylinder(d = 3.4, h = 6);
   }
 }
 
@@ -1339,8 +1301,8 @@ module handle_preview() {
   color("burlywood") body();
   color("gainsboro") translate([0, 0, filter_z_shift]) filter_unit();
   color("tan") translate([0, handle_y, dowel_z0]) handle_dowel();
-  // Halfway along the width, so the lips show.
-  color("steelblue") bag_place() translate([0, 0, door_w / 2]) bag_door();
+  // Half open, so the track and the lid screw show.
+  color("steelblue") translate([door_w / 2, 0, 0]) bag_place() bag_door();
 }
 
 // Unit flange-down, dowel stood beside it. The boss is the back of the
