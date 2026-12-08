@@ -37,7 +37,7 @@ groove_pos   = 4.0;   // distance from pin end to groove center
 //
 // part="ring" is the earlier separate clamp, kept so that STL can be rebuilt.
 // part: preview, plate, body, unit, ring, dowel, cut, filter, pin, door
-part = "body";
+part = "door";
 
 dowel_d         = 19.05; // 3/4 in. 15.875 = 5/8 in, 25.4 = 1 in
 dowel_clearance = 0.50;  // bore over dowel_d, so wood or the print slides
@@ -204,6 +204,32 @@ function stem_inner_y() = stem_outer_y() + stem_t;
 function head_face_x() = opening_face_x() - door_clear;
 function head_tip_x() = head_face_x() - head_x;
 function stem_tip_x() = head_tip_x() - stem_x;
+// Ceiling of each slot. One head-step below the old lip, down to the
+// opening face. Bottom is the mouth side. Top is the outer side, under
+// the lid. Both angles run on to the stem edge, so neither ceiling has
+// a flat. The door stays one clearance below the line.
+function track_ceil_x0() = head_tip_x() - door_clear;
+function track_ceil_x1() = opening_face_x();
+function track_ceil_drop() = (head_t - stem_t) / 2;
+function track_bot_y0() = stem_inner_y() + door_clear;
+function track_bot_y1() = track_bot_y0() - track_ceil_drop();
+function track_top_y0() = -stem_outer_y() + door_clear + bag_z_extra;
+function track_top_y1() = track_top_y0() - track_ceil_drop();
+function track_ceil_dx() = track_ceil_x1() - track_ceil_x0();
+function track_ceil_dy() = -track_ceil_drop();
+function track_ceil_len() = sqrt(track_ceil_dx() * track_ceil_dx() + track_ceil_dy() * track_ceil_dy());
+function track_ceil_nx() = track_ceil_dy() / track_ceil_len();
+function track_ceil_ny() = -track_ceil_dx() / track_ceil_len();
+function track_bot_y(x) = track_bot_y0() + (x - track_ceil_x0()) * track_ceil_dy() / track_ceil_dx();
+function track_top_y(x) = track_top_y0() + (x - track_ceil_x0()) * track_ceil_dy() / track_ceil_dx();
+function door_bot_y(x) = let(
+  ax = track_ceil_x0() + door_clear * track_ceil_nx(),
+  ay = track_bot_y0() + door_clear * track_ceil_ny()
+) ay + (x - ax) * track_ceil_dy() / track_ceil_dx();
+function door_top_y(x) = let(
+  ax = track_ceil_x0() + door_clear * track_ceil_nx(),
+  ay = track_top_y0() + door_clear * track_ceil_ny()
+) ay + (x - ax) * track_ceil_dy() / track_ceil_dx();
 function plate_outer_x() = stem_tip_x() - plate_t;
 // The whole T sits outside the roll. The inner track wall lands on the
 // cavity wall, so the mouth stays a full roll diameter.
@@ -811,10 +837,36 @@ module opening_tracks() {
         sign < 0 ? b : -a + bag_z_extra);
     }
     // Outer ear: wall past the head, then the shoulder in front of it.
-    at(sx0, sx1, head_outer_y() - c - 0.8, stem_outer_y() - c);
+    // Bottom stays a rectangle. The top ceiling is the same angle,
+    // carried out to the stem edge.
+    if (sign < 0)
+      at(sx0, sx1, head_outer_y() - c - 0.8, stem_outer_y() - c);
+    else {
+      y_hi = -(head_outer_y() - c - 0.8) + bag_z_extra;
+      translate([0, 0, -half])
+        linear_extrude(door_w, convexity = 4)
+          polygon([
+            [sx0, track_top_y(sx0)],
+            [sx1, track_top_y(sx1)],
+            [sx1, y_hi],
+            [sx0, y_hi]
+          ]);
+    }
     at(sx1 - 0.4, bite1, head_outer_y() - c - 0.8, head_outer_y() - c);
-    // Inner ear.
-    at(sx0, sx1, stem_inner_y() + c, head_inner_y() + c + 0.35);
+    // Inner ear. Top mouth side stays square. The bottom ceiling is
+    // the same angle, carried out to the stem edge.
+    if (sign < 0) {
+      y_hi = head_inner_y() + c + 0.35;
+      translate([0, 0, -half])
+        linear_extrude(door_w, convexity = 4)
+          polygon([
+            [sx0, track_bot_y(sx0)],
+            [sx1, track_bot_y(sx1)],
+            [sx1, y_hi],
+            [sx0, y_hi]
+          ]);
+    } else
+      at(sx0, sx1, stem_inner_y() + c, head_inner_y() + c + 0.35);
     at(sx0, bite1, head_inner_y() + c, head_inner_y() + c + 1.1);
   }
 
@@ -824,6 +876,31 @@ module opening_tracks() {
   wall1 = head_inner_y() + c + 1.1;
   box(face, bite1, wall0, wall1);
   box(face, bite1, -wall1 + bag_z_extra, -wall0 + bag_z_extra);
+
+  // Green ceiling. The head step on that side is filled, then the
+  // line keeps dropping one head-step to the opening face.
+  module slope(pts) {
+    translate([0, 0, -half])
+      linear_extrude(door_w, convexity = 4)
+        polygon(pts);
+  }
+  x0 = track_ceil_x0();
+  x1 = track_ceil_x1();
+  // Mouth ceiling on the bottom. Outer ceiling under the lid.
+  bot_lip = head_inner_y() + c;
+  top_lip = -head_outer_y() + c + bag_z_extra;
+  slope([
+    [x0, track_bot_y0()],
+    [x0, bot_lip],
+    [x1, bot_lip],
+    [x1, track_bot_y1()]
+  ]);
+  slope([
+    [x0, track_top_y0()],
+    [x1, track_top_y1()],
+    [x1, top_lip],
+    [x0, top_lip]
+  ]);
 
   for (sign = [-1, 1])
     side(sign);
@@ -888,30 +965,28 @@ module door_profile_2d() {
     [for (i = [0:n])
       let(a = -amax + 2 * amax * i / n)
         [cx - ri * cos(a), ri * sin(a)]],
-    // Top T. Inner bridge lands on the stem, then the head, then back
-    // out to the stem tip where the outer bridge leaves.
+    // Top. Outer side follows the lid ceiling out to the stem edge.
+    // Mouth side stays square.
     [
       [stx, -siy + bag_z_extra],
       [htx, -siy + bag_z_extra],
       [htx, -hiy + bag_z_extra],
       [hfx, -hiy + bag_z_extra],
-      [hfx, -hoy + bag_z_extra],
-      [htx, -hoy + bag_z_extra],
-      [htx, -soy + bag_z_extra],
-      [stx, -soy + bag_z_extra]
+      [hfx, door_top_y(hfx)],
+      [stx, door_top_y(stx)]
     ],
     [for (i = [0:n])
       let(a = amax - 2 * amax * i / n)
         [cx - ro * cos(a), ro * sin(a)]],
+    // Bottom. Mouth side follows the ceiling out to the stem edge.
+    // Bed side stays square.
     [
       [stx, soy],
       [htx, soy],
       [htx, hoy],
       [hfx, hoy],
-      [hfx, hiy],
-      [htx, hiy],
-      [htx, siy],
-      [stx, siy]
+      [hfx, door_bot_y(hfx)],
+      [stx, door_bot_y(stx)]
     ]
   ));
 }
